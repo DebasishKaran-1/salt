@@ -215,3 +215,50 @@ def test_check_perms_user_group_name_and_id(input, expected):
                 follow_symlinks=False,
             )
             assert ret["changes"] == expected
+@pytest.mark.skip_on_windows(reason="Uses POSIX-only fixtures")
+def test_check_file_meta_show_changes_false_skips_diff(tfile, tmp_path):
+    """
+    When show_changes is False, check_file_meta should not generate the
+    potentially expensive diff, since it will be discarded anyway.
+    """
+    sfile = str(tmp_path / "file-check-test-source")
+    with salt.utils.files.fopen(sfile, "w") as fp:
+        fp.write("Different contents in the source.")
+    source_sum = {"hash_type": "md5", "hsum": filemod.get_sum(sfile, "md5")}
+
+    with patch.object(filemod, "get_diff", Mock()) as mock_get_diff:
+        ret = filemod.check_file_meta(
+            tfile,
+            sfile,
+            None,
+            source_sum,
+            None,
+            None,
+            None,
+            None,
+            "base",
+            show_changes=False,
+        )
+    assert ret == {"diff": "<show_changes=False>"}
+    mock_get_diff.assert_not_called()
+
+
+@pytest.mark.skip_on_windows(reason="Uses POSIX-only fixtures")
+def test_check_file_meta_show_changes_default_generates_diff(tfile, tmp_path):
+    """
+    With the default show_changes=True, check_file_meta keeps generating the
+    diff when the source checksum differs.
+    """
+    sfile = str(tmp_path / "file-check-test-source")
+    with salt.utils.files.fopen(sfile, "w") as fp:
+        fp.write("Different contents in the source.")
+    source_sum = {"hash_type": "md5", "hsum": filemod.get_sum(sfile, "md5")}
+
+    with patch.object(filemod, "get_diff", Mock(return_value="the diff")) as mock_get_diff:
+        ret = filemod.check_file_meta(
+            tfile, sfile, None, source_sum, None, None, None, None, "base"
+        )
+    assert ret == {"diff": "the diff"}
+    mock_get_diff.assert_called_once_with(
+        tfile, sfile, template=True, show_filenames=False
+    )
