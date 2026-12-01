@@ -5951,6 +5951,7 @@ def check_managed_changes(
     ignore_whitespace=False,
     ignore_comment_characters=None,
     new_file_diff=False,
+    show_changes=True,
     **kwargs,
 ):
     """
@@ -6084,6 +6085,7 @@ def check_managed_changes(
         ignore_whitespace=ignore_whitespace,
         ignore_comment_characters=ignore_comment_characters,
         new_file_diff=new_file_diff,
+        show_changes=show_changes,
     )
     __clean_tmp(sfn)
     return changes
@@ -6110,6 +6112,7 @@ def check_file_meta(
     ignore_whitespace=False,
     ignore_comment_characters=None,
     new_file_diff=False,
+    show_changes=True,
 ):
     """
     Check for the changes in the file metadata.
@@ -6231,6 +6234,13 @@ def check_file_meta(
         changes return.
 
         .. versionadded:: 3008.0
+
+    show_changes
+        If ``False``, the potentially expensive diff of the managed file
+        against its source will not be generated. The ``diff`` key in the
+        changes return will simply be set to ``<show_changes=False>``.
+
+        .. versionadded:: 3008.8
     """
     changes = {}
     has_changes = False
@@ -6275,6 +6285,10 @@ def check_file_meta(
                             ignore_whitespace=ignore_whitespace,
                             ignore_comment_characters=ignore_comment_characters,
                         )
+                    elif not show_changes:
+                        # The diff is not going to be shown, so do not spend
+                        time generating it.
+                    changes["diff"] = "<show_changes=False>"
                     elif lstats:
                         changes["diff"] = get_diff(
                             name, sfn, template=True, show_filenames=False
