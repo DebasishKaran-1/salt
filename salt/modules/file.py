@@ -6287,8 +6287,8 @@ def check_file_meta(
                         )
                     elif not show_changes:
                         # The diff is not going to be shown, so do not spend
-                        time generating it.
-                    changes["diff"] = "<show_changes=False>"
+                        # time generating it.
+                        changes["diff"] = "<show_changes=False>"
                     elif lstats:
                         changes["diff"] = get_diff(
                             name, sfn, template=True, show_filenames=False
